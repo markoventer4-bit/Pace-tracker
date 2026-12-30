@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PACE — Train with Purpose</title>
+<meta name="theme-color" content="#050907">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="description" content="PACE — track training, build consistency and monitor your progress across gym, running, swimming and cycling.">
+<meta name="claude:search" content="A training log for gym sessions, runs, swims and bike rides, with tabs, history search, editing, personal bests and progress charts. A simple rugby-pitch themed workout tracker.">
+<style>
+:root{color-scheme:light;--bg:#eef3ee;--card:#fff;--ink:#12281c;--line:#b9cbbd;--go:#146b3a;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1b14;--card:#172a1f;--ink:#e8f2ea;--line:#35543f;--go:#7fd69e;--on:#0f1b14}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1b14;--card:#172a1f;--ink:#e8f2ea;--line:#35543f;--go:#7fd69e;--on:#0f1b14}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:46rem;margin:auto;padding:1rem}
+h1{margin:.5rem 0 1rem;border-bottom:4px solid var(--go);font-size:2rem;letter-spacing:-.04em}
+h2{margin:1.2rem 0 .6rem}
+nav{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:.4rem;margin-bottom:1rem;position:sticky;top:0;z-index:5;padding:.5rem 0;background:var(--bg);scrollbar-width:thin;-webkit-overflow-scrolling:touch}nav button{flex:0 0 auto;white-space:nowrap}
+nav button{border-radius:999px;padding:.45rem .85rem}
+form,.panel{background:var(--card);padding:1rem;border:1px solid var(--line);border-radius:14px;margin-bottom:1rem}
+button{cursor:pointer;min-height:42px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.panel h2{margin-top:0}
+#backupStatus,#gymForm [role=status],#customForm [role=status]{min-height:1.5em}
+.calendar-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem}
+.calendar-day .dot{font-size:.55rem}
+@media(max-width:380px){main{padding:.7rem}.calendar-grid{gap:.2rem}.calendar-day{min-height:2.5rem;font-size:.9rem}}
+input,select,textarea{margin-top:.2rem}
+label{margin-bottom:.8rem}
+.save{font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem;min-width:0}
+.stat strong{display:block;font-size:1.55rem;line-height:1.2}
+.stat small{opacity:.75}
+.muted{opacity:.75}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.notice{padding:.7rem .85rem;border-left:4px solid var(--go);background:var(--card);border-radius:6px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin-top:1rem}
+.calendar-grid .weekday{font-size:.78rem;text-align:center;font-weight:700;padding:.3rem 0;opacity:.7}
+.calendar-day{min-width:0;min-height:2.8rem;padding:.3rem .1rem;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+.calendar-day.has-training{border:2px solid var(--go);font-weight:700}
+.calendar-day.selected{background:var(--go);color:var(--on);outline:2px solid var(--ink);outline-offset:1px}
+.calendar-day .dot{display:block;font-size:.65rem;line-height:1;color:var(--go)}
+.calendar-day.selected .dot{color:var(--on)}
+label{display:block;margin-bottom:.6rem}
+input,select,textarea{display:block;width:100%;padding:.6rem;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+button{font:inherit;padding:.5rem .8rem;border:1px solid var(--go);border-radius:6px;background:var(--go);color:var(--on)}
+nav button:not([aria-current]),.plain{background:none;color:var(--go)}
+fieldset{border:0;border-bottom:1px solid var(--line);padding:0;margin:0 0 .8rem}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;align-items:start;gap:.5rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+li span{flex:1;white-space:pre-line}
+svg{width:100%;height:auto;background:var(--card);border-radius:8px}
+[hidden]{display:none!important}
+body:not(.deleting) .del{display:none}
+
+/* PACE brand refresh */
+:root[data-theme="dark"]{color-scheme:dark;--bg:#070b09;--card:#111915;--ink:#f1f7f2;--line:#263b2e;--go:#36ed68;--on:#061009}
+body{background:radial-gradient(ellipse at 50% -15%,#12351f 0%,var(--bg) 48%);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:48rem;padding:1rem 1rem 2.5rem}
+.brandbar{display:flex;align-items:center;gap:.8rem;padding:.35rem 0 .8rem;margin-bottom:.25rem}
+.brandmark{display:grid;place-items:center;width:2.8rem;height:2.8rem;border:1px solid #36ed68;border-radius:12px;background:linear-gradient(145deg,#163c24,#08110b);color:#36ed68;font-size:1.8rem;font-weight:950;font-style:italic;letter-spacing:-.12em;box-shadow:0 0 22px #36ed6820}
+.brandname{font-size:1.55rem;font-weight:950;letter-spacing:.12em;line-height:1}
+.brandtag{margin-top:.25rem;color:#9aafa0;font-size:.68rem;font-weight:750;letter-spacing:.2em}
+h1{display:none}
+nav{border:1px solid #1d3024;border-radius:14px;padding:.45rem;background:#090f0bd9;backdrop-filter:blur(12px)}
+nav button{border-color:transparent;border-radius:10px}
+nav button[aria-current]{background:var(--go);color:#061009;font-weight:800}
+nav button:not([aria-current]),.plain{color:#8df5a8}
+form,.panel,.stat{background:linear-gradient(145deg,#141e18,#0e1511);border-color:#263b2e;box-shadow:0 8px 26px #00000018}
+.stat{border-radius:15px}
+.stat strong{color:#f4fff6}
+button{border-radius:10px;font-weight:650;transition:transform .12s ease,filter .12s ease}
+button:active{transform:scale(.98)}
+button:not(.plain){background:linear-gradient(110deg,#28d957,#54f27c);border-color:#36ed68;color:#061009;box-shadow:0 5px 18px #36ed6820}
+input,select,textarea{background:#09110c;border-color:#2b4032;border-radius:9px}
+fieldset{border-color:#263b2e}
+.notice{background:#111b14}
+.calendar-day{background:#0b130e;border-color:#263b2e}
+.calendar-day.has-training{border-color:#36ed68}
+.calendar-day.selected{background:#36ed68;color:#061009}
+.calendar-day .dot{color:#36ed68}
+.calendar-day.selected .dot{color:#061009}
+svg{background:#111915}
+@media(min-width:600px){main{padding-top:1.5rem}}
+</style>
+</head>
+<body>
+<main>
+<header class="brandbar" aria-label="PACE Training Tracker">
+  <div class="brandmark" aria-hidden="true">P</div>
+  <div><div class="brandname">PACE</div><div class="brandtag">TRAIN WITH PURPOSE.</div></div>
+</header>
+<p><button type="button" class="plain" id="deleteMode" aria-pressed="false" aria-label="Delete">🗑️</button></p>
+<nav id="tabs" aria-label="Main navigation"></nav>
+<section id="dashboard">
+  <h2>Overview</h2>
+  <p class="muted" id="welcomeDate"></p>
+  <div class="stats" aria-live="polite">
+    <div class="stat"><small>Sessions this week</small><strong id="weekSessions">0</strong></div>
+    <div class="stat"><small>Running distance</small><strong id="weekRun">0 km</strong></div>
+    <div class="stat"><small>Gym sessions</small><strong id="weekGym">0</strong></div>
+    <div class="stat"><small>Total sessions</small><strong id="totalSessions">0</strong></div>
+  </div>
+  <div class="panel">
+    <h2>Recent activity</h2>
+    <ul id="recent"></ul>
+  </div>
+  <div class="panel">
+    <h2>Data backup</h2>
+    <p class="muted">Your training is saved on this device. Export a backup regularly so you can restore it or move it to another device.</p>
+    <div class="actions">
+      <button type="button" id="exportData">Export backup</button>
+      <button type="button" class="plain" id="exportCsv">Export CSV</button>
+      <button type="button" class="plain" id="importButton">Import backup</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p id="backupStatus" role="status"></p>
+  </div>
+</section>
+<section id="gym">
+<form id="gymForm">
+<button type="button" class="plain" id="repeat">Repeat last session</button>
+<label>Date<input type="date" name="iso" required></label>
+<label>Session heading (optional)<input name="title" placeholder="Date, session, or exercise"></label>
+<div id="exercises"></div>
+<p><button type="button" class="plain" id="more">Add another exercise</button></p>
+<button class="save">Save gym session</button>
+<button type="button" class="plain cancel" hidden>Cancel edit</button>
+<p role="status"></p>
+</form>
+</section>
+<section id="run"></section>
+<section id="swim"></section>
+<section id="bike"></section>
+<section id="custom">
+<form id="customForm">
+<strong>Your custom sessions</strong>
+<ul id="saved"></ul>
+<label>Date<input type="date" name="iso" required></label>
+<label>Session name<input name="title" required placeholder="Rugby skills"></label>
+<div id="rows"></div>
+<p><button type="button" class="plain" id="moreRow">Add another exercise</button></p>
+<button class="save">Save custom session</button>
+<button type="button" class="plain cancel" hidden>Cancel edit</button>
+<p role="status"></p>
+</form>
+</section>
+<section id="history">
+<h2>Find an old workout</h2>
+<p class="muted">Jump to a date, filter by training type, or search for an exercise. Load an old session to repeat it.</p>
+<div class="panel">
+<label>Jump to date<input id="historyDate" type="date"></label>
+<div class="actions">
+<button type="button" class="plain" id="clearDate">Show all dates</button>
+<button type="button" class="plain" id="last30">Last 30 days</button>
+<button type="button" class="plain" id="last90">Last 90 days</button>
+</div>
+<label>Training type<select id="historyType">
+<option value="all">All training</option><option value="gym">Gym</option>
+<option value="run">Running</option><option value="swim">Swimming</option>
+<option value="bike">Cycling</option><option value="custom">Custom</option>
+</select></label>
+<label>Search workouts<input id="search" type="search" placeholder="Exercise, session name, date..."></label>
+</div>
+<p id="historyCount" class="muted"></p><p id="none"></p><ul id="list"></ul>
+</section>
+<section id="calendar">
+<h2>Training calendar</h2>
+<p class="muted">Browse your training month by month and select a day to see its sessions.</p>
+<div class="panel">
+<div class="actions" style="align-items:center;justify-content:space-between">
+<button type="button" class="plain" id="prevMonth">← Previous</button>
+<strong id="monthLabel" aria-live="polite"></strong>
+<div class="actions"><button type="button" class="plain" id="todayMonth">Today</button><button type="button" class="plain" id="nextMonth">Next →</button></div>
+</div>
+<div class="calendar-grid" id="calendarGrid"></div>
+<p class="muted" id="monthSummary"></p>
+</div>
+<div class="panel">
+<h2 id="selectedDateLabel">Select a date</h2>
+<ul id="selectedDaySessions"><li>Choose a day on the calendar.</li></ul>
+<button type="button" class="plain" id="openSelectedHistory" hidden>Open this date in History</button>
+</div>
+</section>
+<section id="progress">
+<h2>Personal bests</h2><p class="muted">Best recorded weight or speed for each tracked exercise/activity.</p>
+<ul id="bests"></ul>
+<h2>Progress chart</h2>
+<label>Show<select id="pick"></select></label>
+<div id="chart"></div>
+</section>
+</main>
+<template id="exercise">
+<fieldset>
+<label>Exercise<input data-k="ex" required placeholder="Squat"></label>
+<label>Sets<input data-k="sets" type="number" min="1" required></label>
+<label>Reps<input data-k="reps" type="number" min="1" required></label>
+<label>Weight (kg)<input data-k="kg" type="number" min="0" step="0.5" required></label>
+<label>Notes (optional)<textarea data-k="note" rows="2"></textarea></label>
+<button type="button" class="plain remove">Remove exercise</button>
+</fieldset>
+</template>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+const pad = n => String(n).padStart(2, '0');
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const show_date = iso => new Date(iso + 'T12:00').toLocaleDateString();
+const names = { gym: 'Gym', run: 'Run', swim: 'Swim', bike: 'Bike', custom: 'Custom' };
+
+function addRow(data) {
+  const box = el('fieldset');
+  const field = (label, value, hint) => {
+    const wrap = el('label', label), input = el('input');
+    input.value = value || '';
+    input.placeholder = hint;
+    wrap.append(input);
+    box.append(wrap);
+    return input;
+  };
+  field('Exercise name', data && data.ex, 'Passing drills').required = true;
+  for (let n = 0; n < 3; n++) {
+    const pair = data ? data.f[n] || [] : n ? [] : ['Minutes'];
+    field(`Measure ${n + 1} name (optional)`, pair[0], 'Minutes');
+    field(`Measure ${n + 1} amount`, pair[1], '10');
+  }
+  const noteLabel = el('label', 'Notes (optional)'), note = el('textarea');
+  note.rows = 2;
+  note.value = (data && data.note) || '';
+  noteLabel.append(note);
+  box.append(noteLabel);
+  const remove = el('button', 'Remove exercise');
+  remove.type = 'button';
+  remove.className = 'plain';
+  remove.onclick = () => { if ($('rows').children.length > 1) box.remove(); };
+  box.append(remove);
+  $('rows').append(box);
+}
+
+function readRows() {
+  return [...$('rows').children].map(box => {
+    const [ex, ...rest] = [...box.querySelectorAll('input,textarea')].map(i => i.value.trim());
+    const f = [0, 2, 4].map(n => [rest[n], rest[n + 1]]).filter(p => p[1]);
+    return { ex, f, note: rest[6] };
+  });
+}
+
+const describeCustom = e => [e.ex, ...e.f.map(p => `${p[0] || 'Amount'}: ${p[1]}`)].join(', ') + (e.note ? `\nNote: ${e.note}` : '');
+
+// Turn entries saved by older versions into the new shape
+function upgrade(item) {
+  if (item.iso) return item;
+  let iso = isoOf(new Date());
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    if (d.toLocaleDateString() === item.date) { iso = isoOf(d); break; }
+  }
+  const cardio = item.text.match(/^(Run|Swim|Bike) ([\d.]+) k?m in ([\d.]+) min$/);
+  if (cardio) return { iso, type: cardio[1].toLowerCase(), dist: +cardio[2], min: +cardio[3] };
+  const ex = item.text.split('\n').map(l => l.match(/^(.*), (\d+) × (\d+) at ([\d.]+) kg$/))
+    .filter(Boolean).map(m => ({ ex: m[1], sets: m[2], reps: m[3], kg: m[4] }));
+  return { iso, type: 'gym', title: item.title || '', ex };
+}
+
+let log = [];
+try { log = (JSON.parse(localStorage.getItem('log')) || []).map(upgrade); } catch (e) {}
+const editing = {};
+
+for (const type of ['run', 'swim', 'bike']) {
+  const unit = type === 'swim' ? 'metres' : 'km';
+  $(type).innerHTML = `<form id="${type}Form">
+<label>Date<input type="date" name="iso" required></label>
+<label>Distance (${unit})<input name="dist" type="number" min="0.01" step="0.01" required></label>
+<label>Time (minutes)<input name="min" type="number" min="0.1" step="0.1" required></label>
+<label>Notes (optional)<textarea name="note" rows="2"></textarea></label>
+<button class="save">Save ${names[type].toLowerCase()}</button>
+<button type="button" class="plain cancel" hidden>Cancel edit</button>
+<p role="status"></p></form>`;
+}
+
+function tab(id) {
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== id);
+  [...$('tabs').children].forEach(b => b.dataset.id === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
+for (const [id, label] of Object.entries({ dashboard: 'Home', ...names, history: 'History', calendar: 'Calendar', progress: 'Progress' })) {
+  const b = el('button', label); b.dataset.id = id; b.onclick = () => tab(id); $('tabs').append(b);
+}
+
+function addExercise(data) {
+  const box = $('exercise').content.firstElementChild.cloneNode(true);
+  if (data) box.querySelectorAll('[data-k]').forEach(i => i.value = data[i.dataset.k] || (data[i.dataset.k] === 0 ? 0 : ''));
+  box.querySelector('.remove').onclick = () => { if ($('exercises').children.length > 1) box.remove(); };
+  $('exercises').append(box);
+}
+
+function clearForm(type) {
+  const form = $(type + 'Form');
+  form.reset();
+  form.elements.iso.value = isoOf(new Date());
+  form.querySelector('.cancel').hidden = true;
+  delete editing[type];
+  if (type === 'gym') { $('exercises').replaceChildren(); addExercise(); }
+  if (type === 'custom') { $('rows').replaceChildren(); addRow(); }
+}
+
+function fill(item) {
+  const form = $(item.type + 'Form');
+  form.elements.iso.value = item.iso;
+  if (item.type === 'gym') {
+    form.elements.title.value = item.title;
+    $('exercises').replaceChildren();
+    (item.ex.length ? item.ex : [null]).forEach(addExercise);
+  } else if (item.type === 'custom') {
+    form.elements.title.value = item.title;
+    $('rows').replaceChildren();
+    item.ex.forEach(addRow);
+  } else {
+    form.elements.dist.value = item.dist;
+    form.elements.min.value = item.min;
+    form.elements.note.value = item.note || '';
+  }
+}
+
+for (const type of Object.keys(names)) {
+  const form = $(type + 'Form');
+  form.querySelector('.cancel').onclick = () => clearForm(type);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const item = { type, iso: form.elements.iso.value };
+    if (type === 'gym') {
+      item.title = form.elements.title.value.trim();
+      item.ex = [...$('exercises').children].map(box => Object.fromEntries([...box.querySelectorAll('[data-k]')].map(i => [i.dataset.k, i.value.trim()])));
+    } else if (type === 'custom') {
+      item.title = form.elements.title.value.trim();
+      item.ex = readRows();
+    } else {
+      item.dist = +form.elements.dist.value;
+      item.min = +form.elements.min.value;
+      item.note = form.elements.note.value.trim();
+    }
+    const at = log.indexOf(editing[type]);
+    if (at > -1) log[at] = item; else log.unshift(item);
+    if (type === 'custom') {
+      templates = [{ title: item.title, ex: item.ex }, ...templates.filter(t => t.title !== item.title)];
+      keepTemplates();
+    }
+    clearForm(type);
+    save();
+    form.querySelector('[role=status]').textContent = 'Saved. See it in History.';
+  };
+  clearForm(type);
+}
+
+$('more').onclick = () => addExercise();
+$('moreRow').onclick = () => addRow();
+
+let templates = [];
+try {
+  const stored = localStorage.getItem('templates');
+  templates = stored ? JSON.parse(stored) : log.filter(i => i.type === 'custom').filter((i, n, a) => a.findIndex(x => x.title === i.title) === n);
+} catch (e) {}
+
+function drawTemplates() {
+  $('saved').replaceChildren(...templates.map(t => {
+    const li = el('li'), name = el('span', t.title), use = el('button', 'Use'), del = el('button', 'Delete');
+    use.type = del.type = 'button';
+    use.className = 'plain';
+    del.className = 'plain del';
+    use.onclick = () => { clearForm('custom'); fill({ ...t, type: 'custom', iso: isoOf(new Date()) }); };
+    del.onclick = () => { templates = templates.filter(x => x !== t); keepTemplates(); };
+    li.append(name, use, del);
+    return li;
+  }));
+  if (!templates.length) $('saved').append(el('li', 'None yet. Save one below.'));
+}
+
+function keepTemplates() {
+  try { localStorage.setItem('templates', JSON.stringify(templates)); } catch (e) {}
+  drawTemplates();
+}
+drawTemplates();
+$('repeat').onclick = () => {
+  clearEditState('gym');
+  const last = log.filter(i => i.type === 'gym').sort((a, b) => b.iso.localeCompare(a.iso))[0];
+  const status = $('gymForm').querySelector('[role=status]');
+  if (!last) { status.textContent = 'Save a gym session first, then you can repeat it.'; return; }
+  fill({ ...last, iso: isoOf(new Date()) });
+  status.textContent = 'Last session filled in. Change anything, then save.';
+};
+
+const describe = e => `${e.ex}, ${e.sets} × ${e.reps} at ${e.kg} kg` + (e.note ? `\nNote: ${e.note}` : '');
+
+const opened = new Set();
+function listExercises(folder, item, describeOne) {
+  folder.open = opened.has(item);
+  folder.ontoggle = () => folder.open ? opened.add(item) : opened.delete(item);
+  item.ex.forEach(e => {
+    const row = el('div'), del = el('button', 'Delete');
+    row.style.cssText = 'display:flex;gap:.5rem;justify-content:space-between;align-items:start;margin:.4rem 0';
+    del.className = 'plain del';
+    del.setAttribute('aria-label', 'Delete ' + e.ex);
+    del.onclick = () => {
+      if (editing[item.type] === item) clearForm(item.type);
+      item.ex.splice(item.ex.indexOf(e), 1);
+      if (!item.ex.length) log.splice(log.indexOf(item), 1);
+      save();
+    };
+    row.append(el('span', describeOne(e)), del);
+    folder.append(row);
+  });
+}
+
+function drawList() {
+  const q = $('search').value.trim().toLowerCase();
+  const selectedDate = $('historyDate').value;
+  const selectedType = $('historyType').value;
+  const found = [...log].sort((a, b) => b.iso.localeCompare(a.iso))
+    .filter(i => !selectedDate || i.iso === selectedDate)
+    .filter(i => !historySince || i.iso >= historySince)
+    .filter(i => selectedType === 'all' || i.type === selectedType)
+    .filter(i => !q || `${i.iso} ${show_date(i.iso)} ${i.title || ''} ${i.type} ${(i.ex || []).map(e => `${e.ex} ${e.note || ''}`).join(' ')} ${i.note || ''}`.toLowerCase().includes(q));
+  $('historyCount').textContent = `${found.length} of ${log.length} sessions shown`;
+  $('list').replaceChildren();
+  $('none').textContent = found.length ? '' : log.length ? 'No entries match that search.' : 'No entries yet. Save your first session.';
+  let day = '';
+  for (const item of found) {
+    if (item.iso !== day) {
+      day = item.iso;
+      const head = el('li'); head.append(el('strong', show_date(day))); $('list').append(head);
+    }
+    const li = el('li'), text = el('span');
+    if (item.type === 'gym') {
+      const folder = el('details');
+      folder.append(el('summary', `📁 ${item.title || 'Gym session'} (${item.ex.length})`));
+      listExercises(folder, item, describe);
+      text.append(folder);
+    } else if (item.type === 'custom') {
+      const folder = el('details');
+      folder.append(el('summary', `📁 ${item.title} (${item.ex.length})`));
+      listExercises(folder, item, describeCustom);
+      text.append(folder);
+    } else {
+      text.textContent = `${names[item.type]} ${item.dist} ${item.type === 'swim' ? 'm' : 'km'} in ${item.min} min${item.note ? '\nNote: ' + item.note : ''}`;
+    }
+    const actions = el('div'); actions.className = 'actions'; actions.style.flexShrink = '0';
+    const again = el('button', 'Do again'), edit = el('button', 'Edit'), del = el('button', 'Delete');
+    again.className = edit.className = 'plain'; del.className = 'plain del';
+    again.type = edit.type = del.type = 'button';
+    again.onclick = () => {
+      const copy = JSON.parse(JSON.stringify(item)); copy.iso = isoOf(new Date());
+      fill(copy); clearEditState(item.type); tab(item.type);
+      $(item.type + 'Form').querySelector('[role=status]').textContent = 'Old session loaded with today’s date. Save it as a new session.';
+    };
+    edit.onclick = () => {
+      editing[item.type] = item; fill(item);
+      $(item.type + 'Form').querySelector('.cancel').hidden = false;
+      tab(item.type);
+    };
+    del.onclick = () => {
+      if (!confirm('Delete this training session? This cannot be undone.')) return;
+      if (editing[item.type] === item) clearForm(item.type);
+      log.splice(log.indexOf(item), 1); save();
+    };
+    actions.append(again, edit, del);
+    li.append(text, actions);
+    $('list').append(li);
+  }
+}
+
+// One value per exercise or activity per day: heaviest weight, or fastest speed
+function series() {
+  const all = new Map();
+  const put = (name, iso, value) => {
+    const days = all.get(name) || new Map();
+    days.set(iso, Math.max(value, days.get(iso) || 0));
+    all.set(name, days);
+  };
+  for (const i of log) {
+    if (i.type === 'gym') i.ex.forEach(e => put(e.ex.toLowerCase() + ' (kg)', i.iso, +e.kg));
+    else if (i.type === 'custom') continue;
+    else if (i.type === 'swim') put('swim speed (metres per minute)', i.iso, i.dist / i.min);
+    else put(i.type + ' speed (km/h)', i.iso, i.dist / i.min * 60);
+  }
+  return all;
+}
+const round = n => Math.round(n * 10) / 10;
+
+function chart() {
+  const days = series().get($('pick').value);
+  if (!days) { $('chart').textContent = 'Save some sessions to see a chart.'; return; }
+  const points = [...days].sort((a, b) => a[0].localeCompare(b[0]));
+  const max = Math.max(...points.map(p => p[1])) || 1;
+  const xy = points.map((p, n) => [points.length > 1 ? 20 + n * 280 / (points.length - 1) : 160, 140 - p[1] / max * 110]);
+  $('chart').innerHTML = `<svg viewBox="0 0 320 170" role="img" aria-label="Progress chart">
+<polyline points="${xy.join(' ')}" fill="none" stroke="var(--go)" stroke-width="3"/>
+${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--go)"/>`).join('')}
+<g fill="var(--ink)" font-size="11"><text x="10" y="16">Highest: ${round(max)}</text><text x="10" y="162">${show_date(points[0][0])}</text><text x="310" y="162" text-anchor="end">${show_date(points[points.length - 1][0])}</text></g></svg>`;
+}
+
+function progress() {
+  const all = series(), chosen = $('pick').value;
+  $('bests').replaceChildren();
+  $('pick').replaceChildren();
+  for (const [name, days] of all) {
+    $('bests').append(el('li', `${name}: ${round(Math.max(...days.values()))}`));
+    $('pick').append(el('option', name));
+  }
+  if (all.has(chosen)) $('pick').value = chosen;
+  if (!all.size) $('bests').append(el('li', 'No personal bests yet.'));
+  chart();
+}
+
+
+
+let historySince = '';
+function clearEditState(type) {
+  delete editing[type];
+  $(type + 'Form').querySelector('.cancel').hidden = true;
+}
+function sessionsOn(iso) {
+  return log.filter(item => item.iso === iso).sort((a,b) => a.type.localeCompare(b.type));
+}
+let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let selectedCalendarDate = isoOf(new Date());
+function renderCalendar() {
+  const year = calendarMonth.getFullYear(), month = calendarMonth.getMonth();
+  $('monthLabel').textContent = calendarMonth.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  const grid = $('calendarGrid'); grid.replaceChildren();
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(day => {
+    const d=el('div',day); d.className='weekday'; grid.append(d);
+  });
+  const offset=(new Date(year,month,1).getDay()+6)%7;
+  const count=new Date(year,month+1,0).getDate();
+  for(let i=0;i<offset;i++) grid.append(el('div'));
+  let trainedDays=0, total=0;
+  for(let day=1;day<=count;day++){
+    const iso=`${year}-${pad(month+1)}-${pad(day)}`, sessions=sessionsOn(iso);
+    total+=sessions.length; if(sessions.length) trainedDays++;
+    const b=el('button',String(day)); b.type='button';
+    b.className='calendar-day'+(sessions.length?' has-training':'')+(selectedCalendarDate===iso?' selected':'');
+    b.setAttribute('aria-label',`${show_date(iso)}: ${sessions.length} sessions`);
+    b.setAttribute('aria-pressed',selectedCalendarDate===iso?'true':'false');
+    if(sessions.length){const dot=el('span','●');dot.className='dot';b.append(dot);}
+    b.onclick=()=>{selectedCalendarDate=iso;renderCalendar();};
+    grid.append(b);
+  }
+  $('monthSummary').textContent=`${trainedDays} training days · ${total} sessions this month`;
+  const chosen=sessionsOn(selectedCalendarDate);
+  $('selectedDateLabel').textContent=show_date(selectedCalendarDate);
+  $('selectedDaySessions').replaceChildren();
+  if(!chosen.length){
+    $('selectedDaySessions').append(el('li','No workouts logged on this day.'));
+    $('openSelectedHistory').hidden=true;
+  } else {
+    chosen.forEach(item=>{
+      let summary=names[item.type]||item.type;
+      if(item.title) summary+=` · ${item.title}`;
+      if(['run','swim','bike'].includes(item.type)) summary+=` · ${item.dist} ${item.type==='swim'?'m':'km'} · ${item.min} min`;
+      else if(item.ex) summary+=` · ${item.ex.length} exercises`;
+      const li=el('li'), again=el('button','Do again');
+      li.append(el('span',summary)); again.type='button';again.className='plain';
+      again.onclick=()=>{
+        const copy=JSON.parse(JSON.stringify(item));copy.iso=isoOf(new Date());
+        fill(copy);clearEditState(item.type);tab(item.type);
+        $(item.type+'Form').querySelector('[role=status]').textContent='Old session loaded with today’s date. Save it as a new session.';
+      };
+      li.append(again);$('selectedDaySessions').append(li);
+    });
+    $('openSelectedHistory').hidden=false;
+  }
+}
+$('prevMonth').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);renderCalendar();};
+$('nextMonth').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);renderCalendar();};
+$('todayMonth').onclick=()=>{calendarMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);selectedCalendarDate=isoOf(new Date());renderCalendar();};
+$('openSelectedHistory').onclick=()=>{
+  $('historyDate').value=selectedCalendarDate;$('search').value='';$('historyType').value='all';historySince='';
+  drawList();tab('history');
+};
+
+function startOfWeek(date) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+function dashboard() {
+  const now = new Date();
+  const weekStart = isoOf(startOfWeek(now));
+  const thisWeek = log.filter(i => i.iso >= weekStart && i.iso <= isoOf(now));
+  const runs = thisWeek.filter(i => i.type === 'run').reduce((sum, i) => sum + (+i.dist || 0), 0);
+  $('welcomeDate').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('weekSessions').textContent = thisWeek.length;
+  $('weekRun').textContent = `${round(runs)} km`;
+  $('weekGym').textContent = thisWeek.filter(i => i.type === 'gym').length;
+  $('totalSessions').textContent = log.length;
+
+  const recent = [...log].sort((a, b) => b.iso.localeCompare(a.iso)).slice(0, 5);
+  $('recent').replaceChildren();
+  if (!recent.length) $('recent').append(el('li', 'No training logged yet. Save your first session to see it here.'));
+  recent.forEach(item => {
+    let summary = names[item.type] || item.type;
+    if (item.title) summary += ` · ${item.title}`;
+    if (['run', 'swim', 'bike'].includes(item.type)) {
+      summary += ` · ${item.dist} ${item.type === 'swim' ? 'm' : 'km'} · ${item.min} min`;
+    } else if (item.ex) summary += ` · ${item.ex.length} exercise${item.ex.length === 1 ? '' : 's'}`;
+    const li = el('li');
+    const open = el('button', `${show_date(item.iso)} — ${summary}`);
+    open.type = 'button'; open.className = 'plain'; open.style.textAlign = 'left';
+    open.onclick = () => { $('historyDate').value=item.iso; $('search').value=''; $('historyType').value='all'; historySince=''; drawList(); tab('history'); };
+    li.append(open); $('recent').append(li);
+  });
+}
+
+function exportBackup() {
+  const payload = {
+    app: 'Training Tracker',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    log,
+    templates
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = el('a');
+  a.href = url;
+  a.download = `training-tracker-backup-${isoOf(new Date())}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('backupStatus').textContent = 'Backup exported. Keep the file somewhere safe.';
+}
+
+function exportCsv() {
+  const quote = value => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Date', 'Type', 'Session', 'Exercise', 'Sets', 'Reps', 'Weight (kg)', 'Distance', 'Time (min)', 'Notes']];
+  for (const item of [...log].sort((a, b) => a.iso.localeCompare(b.iso))) {
+    const title = item.title || '';
+    if (item.type === 'gym') {
+      if (!item.ex.length) rows.push([item.iso, 'Gym', title, '', '', '', '', '', '', '']);
+      item.ex.forEach(e => rows.push([item.iso, 'Gym', title, e.ex, e.sets, e.reps, e.kg, '', '', e.note || '']));
+    } else if (item.type === 'custom') {
+      if (!item.ex.length) rows.push([item.iso, 'Custom', title, '', '', '', '', '', '', '']);
+      item.ex.forEach(e => rows.push([item.iso, 'Custom', title, e.ex, '', '', '', '', '', [e.f.map(p => `${p[0]}: ${p[1]}`).join('; '), e.note || ''].filter(Boolean).join(' | ')]));
+    } else {
+      rows.push([item.iso, names[item.type], title, '', '', '', '', item.dist, item.min, item.note || '']);
+    }
+  }
+  const csv = rows.map(row => row.map(quote).join(',')).join('\r\n');
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob), a = el('a');
+  a.href = url; a.download = `training-tracker-${isoOf(new Date())}.csv`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('backupStatus').textContent = 'CSV exported. It is useful for spreadsheets; use JSON backup to restore your data.';
+}
+
+function validBackup(data) {
+  if (!data || data.app !== 'Training Tracker' || !Array.isArray(data.log)) return false;
+  return data.log.every(i => {
+    if (!i || typeof i !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(i.iso) ||
+        !['gym', 'run', 'swim', 'bike', 'custom'].includes(i.type)) return false;
+    if (['run', 'swim', 'bike'].includes(i.type)) return Number.isFinite(+i.dist) && +i.dist > 0 && Number.isFinite(+i.min) && +i.min > 0;
+    if (!Array.isArray(i.ex)) return false;
+    if (i.type === 'gym') return i.ex.every(e => e && typeof e.ex === 'string' && Number.isFinite(+e.sets) && Number.isFinite(+e.reps) && Number.isFinite(+e.kg));
+    return i.ex.every(e => e && typeof e.ex === 'string' && Array.isArray(e.f));
+  });
+}
+
+$('exportData').onclick = exportBackup;
+$('exportCsv').onclick = exportCsv;
+$('importButton').onclick = () => $('importFile').click();
+$('importFile').onchange = async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!validBackup(data)) throw new Error('This does not look like a Training Tracker backup.');
+    if (!confirm(`Import ${data.log.length} sessions? This replaces the training data currently saved on this device.`)) return;
+    log = data.log.map(upgrade);
+    templates = Array.isArray(data.templates) ? data.templates : [];
+    keepTemplates();
+    save();
+    $('backupStatus').textContent = 'Backup imported successfully.';
+  } catch (error) {
+    $('backupStatus').textContent = error.message || 'Could not read that backup file.';
+  } finally {
+    event.target.value = '';
+  }
+};
+
+function save() {
+  try { localStorage.setItem('log', JSON.stringify(log)); } catch (e) {}
+  drawList();
+  progress();
+  dashboard();
+  renderCalendar();
+}
+$('deleteMode').onclick = () => {
+  const on = document.body.classList.toggle('deleting');
+  $('deleteMode').textContent = on ? '🗑️ Done' : '🗑️';
+  $('deleteMode').setAttribute('aria-label', on ? 'Done deleting' : 'Delete');
+  $('deleteMode').setAttribute('aria-pressed', on);
+};
+$('search').oninput = () => { historySince=''; drawList(); };
+$('historyDate').onchange = () => { historySince=''; drawList(); };
+$('historyType').onchange = () => { historySince=''; drawList(); };
+$('clearDate').onclick = () => { $('historyDate').value=''; historySince=''; drawList(); };
+function showRecentDays(days) {
+  const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-(days-1));
+  $('historyDate').value=''; $('search').value=''; $('historyType').value='all';
+  historySince=isoOf(cutoff); drawList();
+}
+$('last30').onclick=()=>showRecentDays(30);
+$('last90').onclick=()=>showRecentDays(90);
+$('pick').onchange = chart;
+tab('dashboard');
+drawList();
+progress();
+dashboard();
+renderCalendar();
+</script>
+
+<script>
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
