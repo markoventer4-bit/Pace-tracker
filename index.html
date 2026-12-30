@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PACE — Train with Purpose</title>
-<meta name="theme-color" content="#050907">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#070b09">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <meta name="description" content="PACE — track training, build consistency and monitor your progress across gym, running, swimming and cycling.">
 <meta name="claude:search" content="A training log for gym sessions, runs, swims and bike rides, with tabs, history search, editing, personal bests and progress charts. A simple rugby-pitch themed workout tracker.">
 <style>
@@ -88,6 +92,9 @@ fieldset{border-color:#263b2e}
 .calendar-day.selected .dot{color:#061009}
 svg{background:#111915}
 @media(min-width:600px){main{padding-top:1.5rem}}
+.pace-preview{margin:.2rem 0 1rem;font-weight:700}
+#installApp{background:linear-gradient(110deg,#28d957,#54f27c);color:#061009}
+@media(max-width:420px){nav{scroll-snap-type:x proximity}nav button{scroll-snap-align:start}main{padding-left:.75rem;padding-right:.75rem}}
 </style>
 </head>
 <body>
@@ -96,7 +103,7 @@ svg{background:#111915}
   <div class="brandmark" aria-hidden="true">P</div>
   <div><div class="brandname">PACE</div><div class="brandtag">TRAIN WITH PURPOSE.</div></div>
 </header>
-<p><button type="button" class="plain" id="deleteMode" aria-pressed="false" aria-label="Delete">🗑️</button></p>
+<p class="actions"><button type="button" id="installApp" hidden>Install PACE</button><button type="button" class="plain" id="deleteMode" aria-pressed="false" aria-label="Delete">🗑️</button></p>
 <nav id="tabs" aria-label="Main navigation"></nav>
 <section id="dashboard">
   <h2>Overview</h2>
@@ -278,6 +285,7 @@ for (const type of ['run', 'swim', 'bike']) {
 <label>Date<input type="date" name="iso" required></label>
 <label>Distance (${unit})<input name="dist" type="number" min="0.01" step="0.01" required></label>
 <label>Time (minutes)<input name="min" type="number" min="0.1" step="0.1" required></label>
+<p class="notice pace-preview" aria-live="polite">Enter distance and time to see your pace.</p>
 <label>Notes (optional)<textarea name="note" rows="2"></textarea></label>
 <button class="save">Save ${names[type].toLowerCase()}</button>
 <button type="button" class="plain cancel" hidden>Cancel edit</button>
@@ -721,20 +729,64 @@ function showRecentDays(days) {
 $('last30').onclick=()=>showRecentDays(30);
 $('last90').onclick=()=>showRecentDays(90);
 $('pick').onchange = chart;
+
+// Live pace feedback for running and cycling; swim uses minutes per 100 m.
+function formatPace(totalSeconds) {
+  if (!Number.isFinite(totalSeconds) || totalSeconds <= 0) return '—';
+  const mins = Math.floor(totalSeconds / 60), secs = Math.round(totalSeconds % 60);
+  return `${mins}:${pad(secs)}`;
+}
+function updatePacePreview(type) {
+  const form = $(type + 'Form');
+  if (!form) return;
+  const dist = Number(form.elements.dist.value), mins = Number(form.elements.min.value);
+  const preview = form.querySelector('.pace-preview');
+  if (!preview) return;
+  if (!(dist > 0 && mins > 0)) {
+    preview.textContent = 'Enter distance and time to see your pace.';
+    return;
+  }
+  if (type === 'swim') {
+    preview.textContent = `Average pace: ${formatPace((mins * 60) / (dist / 100))} / 100 m`;
+  } else {
+    preview.textContent = `Average pace: ${formatPace((mins * 60) / dist)} / km · ${round(dist / mins * 60)} km/h`;
+  }
+}
+for (const type of ['run', 'swim', 'bike']) {
+  const form = $(type + 'Form');
+  ['dist', 'min'].forEach(name => form.elements[name].addEventListener('input', () => updatePacePreview(type)));
+}
+
+// Installable app support. The app remains fully usable as a website if install is unavailable.
+let installPrompt = null;
+const installButton = $('installApp');
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  installButton.hidden = false;
+});
+installButton.addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  installButton.hidden = true;
+});
+window.addEventListener('appinstalled', () => {
+  installButton.hidden = true;
+  installButton.textContent = 'PACE installed';
+});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
 tab('dashboard');
 drawList();
 progress();
 dashboard();
 renderCalendar();
 </script>
-
-<script>
-if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
-</script>
-
 </body>
 </html>
